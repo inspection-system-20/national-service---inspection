@@ -1,0 +1,11 @@
+{
+  "name": "نظام التفتيش على مرافق شباب الخدمة الوطنية",
+  "short_name": "تفتيش الخدمة الوطنية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef4f7",
+  "theme_color": "#0c3470"
+}
