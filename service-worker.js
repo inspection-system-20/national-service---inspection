@@ -1,5 +1,14 @@
-const CACHE='ns-facilities-inspection-v1';
-const FILES=['./','./index.html','./manifest.webmanifest'];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES))));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
-self.addEventListener('fetch',event=>{if(event.request.method!=='GET')return;event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));return response}).catch(()=>caches.match('./index.html'))))});
+// الشبكة أولاً ثم النسخة المحفوظة: تصل التحديثات تلقائياً ويعمل التطبيق دون إنترنت
+const CACHE='ns-facilities-inspection-v3';
+const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ns-facilities-inspection-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+async function answer(req){
+  const cache=await caches.open(CACHE);
+  const net=fetch(req).then(r=>{if(r.ok)cache.put(req,r.clone());return r});
+  net.catch(()=>{});
+  const slow=new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),4000));
+  try{return await Promise.race([net,slow])}
+  catch(e){return await cache.match(req,{ignoreSearch:true})||(req.mode==='navigate'&&await cache.match('./index.html'))||net}
+}
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(answer(e.request))});
